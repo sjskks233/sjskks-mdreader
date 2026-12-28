@@ -1,0 +1,605 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@plugin "daisyui" {
+  themes: retro, nord, coffee;
+}
+
+/* ==========================================================================
+   sjskks mdreader — SiliconScale Editorial × DaisyUI v5 Custom OKLCH Themes
+   ========================================================================== */
+
+@plugin "daisyui/theme" {
+  name: "sjskks-ivory";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #fafaf8;
+  --color-base-300: #eef0f3;
+  --color-base-content: #111418;
+  --color-primary: #0a7f70;
+  --color-primary-content: #ffffff;
+  --color-secondary: #2e3238;
+  --color-secondary-content: #ffffff;
+  --color-accent: #10ddc4;
+  --color-accent-content: #072622;
+  --color-neutral: #1a1e24;
+  --color-neutral-content: #f4f6f9;
+  --color-info: #0284c7;
+  --color-success: #0d9488;
+  --color-warning: #b4690e;
+  --color-error: #dc2626;
+  --radius-selector: 0.65rem;
+  --radius-field: 0.65rem;
+  --radius-box: 1rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "sjskks-glass";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f2f5f7;
+  --color-base-300: #e3e8ee;
+  --color-base-content: #0e1013;
+  --color-primary: #0a7f70;
+  --color-primary-content: #ffffff;
+  --color-secondary: #252b34;
+  --color-secondary-content: #ffffff;
+  --color-accent: #10ddc4;
+  --color-accent-content: #072622;
+  --color-neutral: #14181f;
+  --color-neutral-content: #f4f7fb;
+  --color-info: #0284c7;
+  --color-success: #0d9488;
+  --color-warning: #b4690e;
+  --color-error: #dc2626;
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "sjskks-obsidian";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #131820;
+  --color-base-200: #0c0f14;
+  --color-base-300: #1c232e;
+  --color-base-content: #e6ebf2;
+  --color-primary: #10ddc4;
+  --color-primary-content: #061d1a;
+  --color-secondary: #8ea0b5;
+  --color-secondary-content: #0c0f14;
+  --color-accent: #47ecd6;
+  --color-accent-content: #061d1a;
+  --color-neutral: #1f2733;
+  --color-neutral-content: #eef2f7;
+  --color-info: #38bdf8;
+  --color-success: #2dd4bf;
+  --color-warning: #f0b65c;
+  --color-error: #f87171;
+  --radius-selector: 0.65rem;
+  --radius-field: 0.65rem;
+  --radius-box: 1rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+:root {
+  --brand-teal: #10ddc4;
+  --ease-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* View Transitions smooth crossfade */
+::view-transition-old(root) {
+  animation: md-vt-out 0.18s ease-out both;
+}
+::view-transition-new(root) {
+  animation: md-vt-in 0.34s var(--ease-arrive) both;
+}
+@keyframes md-vt-out {
+  to { opacity: 0; }
+}
+@keyframes md-vt-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* SiliconScale Ambient Blurred Video Wallpaper for Glass Theme (Dedicated GPU Layer) */
+.glass-video-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translateZ(0);
+  will-change: transform;
+  transition: opacity 0.65s ease-out;
+}
+html[data-theme="sjskks-glass"] .glass-video-bg.ready {
+  opacity: 1;
+}
+html[data-theme="sjskks-glass"] body {
+  background: #0c0f14;
+}
+html[data-theme="sjskks-glass"] .app-shell {
+  background: transparent;
+}
+/* Zero live backdrop-filter over 60fps video: bg-blur.mp4 is already pre-blurred,
+   so crisp translucent surfaces achieve identical frosted glass at locked 120-144 FPS! */
+html[data-theme="sjskks-glass"] .glass-surface {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 12px 32px -20px rgba(10, 14, 22, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+html[data-theme="sjskks-glass"] .glass-sheet {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 24px 60px -32px rgba(10, 14, 22, 0.3);
+}
+
+/* Dedicated GPU-composited scroll viewport */
+.md-scroll-viewport {
+  transform: translateZ(0);
+  contain: layout style;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hairline Reading Progress Bar (Pure GPU transform: scaleX, zero layout thrash) */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  background: linear-gradient(90deg, var(--color-primary), var(--brand-teal));
+  box-shadow: 0 0 8px color-mix(in oklab, var(--brand-teal) 50%, transparent);
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* Sliding Pill Segmented Control (Signature SiliconScale touch) */
+.pill-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+}
+.pill-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  transition: transform 0.38s var(--ease-arrive), width 0.38s var(--ease-arrive);
+  pointer-events: none;
+}
+
+/* Editorial Motion Keyframes (Restrained, GPU-composited) */
+@keyframes md-doc-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes md-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.972);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-check-pop {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+@keyframes md-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.anim-doc-enter {
+  animation: md-doc-enter 0.38s var(--ease-arrive) both;
+}
+
+.anim-backdrop {
+  animation: md-backdrop-in 0.2s ease-out both;
+}
+
+.anim-modal {
+  animation: md-modal-in 0.3s var(--ease-arrive) both;
+}
+
+.anim-toast {
+  animation: md-toast-in 0.28s var(--ease-arrive) both;
+}
+
+/* Smooth Desktop Sidebar Collapse Rail */
+.desktop-sidebar-shell {
+  transition: width 0.34s var(--ease-arrive), opacity 0.26s ease;
+  will-change: width, opacity;
+}
+
+/* Sliding Active Indicator on Floating Right TOC */
+.toc-rail {
+  position: relative;
+}
+.toc-active-bar {
+  position: absolute;
+  left: -1.5px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--color-primary), var(--brand-teal));
+  box-shadow: 0 0 8px color-mix(in oklab, var(--brand-teal) 50%, transparent);
+  transition: transform 0.34s var(--ease-arrive), height 0.28s var(--ease-arrive), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+/* Subtle Tactile Micro-Press on Interactive Controls */
+.btn:active:not(:disabled) {
+  transform: scale(0.965);
+}
+.theme-card {
+  transition: transform 0.22s var(--ease-arrive), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.24s ease;
+}
+.theme-card:hover {
+  transform: translateY(-1px);
+}
+.theme-card:active {
+  transform: scale(0.98);
+}
+.doc-item {
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.2s var(--ease-arrive);
+}
+.doc-item:active {
+  transform: scale(0.985);
+}
+
+/* ==========================================================================
+   Editorial Markdown Prose Styling
+   ========================================================================== */
+.md-article {
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+  word-break: break-word;
+}
+/* Skip offscreen layout & paint on long Markdown documents (120fps scrolling even on 50k+ word files) */
+.md-article > p,
+.md-article > ul,
+.md-article > ol,
+.md-article > blockquote,
+.md-article > table,
+.md-article > .md-code-wrap,
+.md-article > .md-mermaid-box {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+.md-article.font-sans { font-family: var(--font-sans); }
+.md-article.font-serif { font-family: var(--font-serif); }
+.md-article.font-mono { font-family: var(--font-mono); }
+
+.md-article h1,
+.md-article h2,
+.md-article h3,
+.md-article h4 {
+  scroll-margin-top: 84px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.md-article h1 {
+  font-size: 2.05em;
+  line-height: 1.25;
+  margin-bottom: 0.75em;
+  padding-bottom: 0.38em;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
+
+.md-article h2 {
+  font-size: 1.45em;
+  margin-top: 2.1em;
+  margin-bottom: 0.75em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.md-article h3 {
+  font-size: 1.18em;
+  margin-top: 1.6em;
+  margin-bottom: 0.55em;
+}
+
+.md-article a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--color-primary) 35%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease;
+}
+.md-article a:hover {
+  text-decoration-color: var(--color-primary);
+}
+
+.md-article blockquote {
+  border-left: 3px solid var(--brand-teal);
+  background: color-mix(in oklab, var(--color-base-content) 3.5%, transparent);
+  padding: 0.75em 1.15em;
+  border-radius: 0 0.75rem 0.75rem 0;
+  font-style: normal;
+}
+.md-article blockquote p::before,
+.md-article blockquote p::after {
+  content: none !important;
+}
+.md-article blockquote p:first-child { margin-top: 0; }
+.md-article blockquote p:last-child { margin-bottom: 0; }
+
+.md-article :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.16em 0.42em;
+  border-radius: 0.4rem;
+  background: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+  font-weight: 500;
+}
+.md-article :not(pre) > code::before,
+.md-article :not(pre) > code::after {
+  content: none;
+}
+
+/* Code Block Card */
+.md-code-wrap {
+  position: relative;
+  margin: 1.4em 0;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 4%, var(--color-base-200));
+}
+.md-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-base-content) 52%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 2.5%, transparent);
+}
+.md-copy-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  text-transform: none;
+  letter-spacing: 0;
+  transition: background 150ms ease, color 150ms ease;
+}
+.md-copy-btn:hover {
+  background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  color: var(--color-base-content);
+}
+.md-copy-btn.copied {
+  color: var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+}
+.md-code-wrap pre {
+  margin: 0 !important;
+  padding: 1rem 1.15rem !important;
+  background: transparent !important;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  line-height: 1.65;
+}
+.md-code-wrap pre code {
+  background: transparent !important;
+  padding: 0 !important;
+  color: var(--color-base-content);
+}
+
+/* Adaptive Highlight.js Syntax Colors (Clean & Restrained) */
+.hljs-comment, .hljs-quote { color: #8b949e; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-subst { color: #0a7f70; font-weight: 600; }
+.hljs-string, .hljs-doctag, .hljs-regexp { color: #0369a1; }
+.hljs-title, .hljs-section, .hljs-name { color: #7c3aed; font-weight: 600; }
+.hljs-number, .hljs-literal, .hljs-variable, .hljs-attr { color: #b45309; }
+.hljs-built_in, .hljs-type { color: #0f766e; }
+
+html[data-theme="sjskks-obsidian"] .hljs-keyword,
+html[data-theme="coffee"] .hljs-keyword { color: #47ecd6; }
+html[data-theme="sjskks-obsidian"] .hljs-string,
+html[data-theme="coffee"] .hljs-string { color: #7dd3fc; }
+html[data-theme="sjskks-obsidian"] .hljs-title,
+html[data-theme="coffee"] .hljs-title { color: #c4b5fd; }
+html[data-theme="sjskks-obsidian"] .hljs-number,
+html[data-theme="sjskks-obsidian"] .hljs-attr,
+html[data-theme="coffee"] .hljs-number,
+html[data-theme="coffee"] .hljs-attr { color: #f6ad55; }
+html[data-theme="sjskks-obsidian"] .hljs-built_in,
+html[data-theme="sjskks-obsidian"] .hljs-type,
+html[data-theme="coffee"] .hljs-built_in,
+html[data-theme="coffee"] .hljs-type { color: #5eead4; }
+
+/* Tables */
+.md-article table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+  display: block;
+  overflow-x: auto;
+}
+.md-article th {
+  font-weight: 600;
+  text-align: left;
+  background: color-mix(in oklab, var(--color-base-content) 4%, transparent);
+}
+.md-article th,
+.md-article td {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
+
+/* Interactive Task Checkboxes (clean, no redundant list bullets) */
+.md-article ul:has(> li > input[type="checkbox"]) {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.md-article li:has(> input[type="checkbox"]) {
+  padding-left: 0;
+  transition: opacity 0.24s ease;
+}
+.md-article li:has(> input[type="checkbox"]:checked) {
+  opacity: 0.72;
+}
+.md-article input[type="checkbox"] {
+  accent-color: var(--color-primary);
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  vertical-align: -0.14em;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring);
+}
+.md-article input[type="checkbox"]:checked {
+  animation: md-check-pop 0.28s var(--ease-spring);
+}
+
+/* KaTeX Math Blocks */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.4rem 0;
+}
+
+/* Mermaid Diagrams */
+.md-mermaid-box {
+  margin: 1.5em 0;
+  padding: 1.25rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 2.5%, var(--color-base-100));
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+.md-mermaid-box svg {
+  max-width: 100%;
+  height: auto;
+  animation: md-fade-in 0.35s var(--ease-arrive) both;
+}
+.md-mermaid-box foreignObject {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-base-content) 16%, transparent);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--color-base-content) 28%, transparent);
+}
+
+/* Clean Editorial Print / PDF Export */
+@media print {
+  .no-print,
+  .glass-video-bg,
+  .reading-progress,
+  .dock {
+    display: none !important;
+  }
+  body,
+  .app-shell,
+  .glass-sheet {
+    background: #ffffff !important;
+    color: #111418 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .md-article {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}

@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/desktop.d.ts","./src/main.tsx","./src/types.ts","./src/components/editorpane.tsx","./src/components/markdowncanvas.tsx","./src/components/modals.tsx","./src/components/sidebar.tsx","./src/data/samples.ts","./src/lib/github-sync.ts","./src/lib/local-folder.ts","./src/lib/markdown.ts","./src/lib/pwa.ts","./src/lib/storage.ts"],"version":"5.9.3"}
