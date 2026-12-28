@@ -4,9 +4,54 @@ const path = require('node:path');
 
 const MD_EXT = /\.(md|markdown|mdx|txt)$/i;
 const IGNORED_DIRS = new Set(['node_modules', '.git', '.obsidian', 'dist', 'build', '.next', 'release', 'android']);
+const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
 let mainWindow = null;
 let pendingLaunchPaths = [];
+
+function getPrefsPath() {
+  return path.join(app.getPath('userData'), 'window-prefs.json');
+}
+
+function loadSavedZoom() {
+  try {
+    const raw = fs.readFileSync(getPrefsPath(), 'utf8');
+    const parsed = JSON.parse(raw);
+    const z = Number(parsed?.zoomFactor);
+    if (Number.isFinite(z) && z >= 0.5 && z <= 3.0) return z;
+  } catch {
+    // ignore missing/corrupt prefs
+  }
+  return 1.0;
+}
+
+function saveZoom(factor) {
+  try {
+    fs.writeFileSync(getPrefsPath(), JSON.stringify({ zoomFactor: factor }), 'utf8');
+  } catch {
+    // ignore write errors
+  }
+}
+
+function applyZoom(win, factor) {
+  if (!win || win.isDestroyed()) return 1.0;
+  const clamped = Math.round(Math.min(3.0, Math.max(0.5, Number(factor) || 1.0)) * 100) / 100;
+  win.webContents.setZoomFactor(clamped);
+  saveZoom(clamped);
+  win.webContents.send('desktop:zoom-changed', clamped);
+  return clamped;
+}
+
+function stepZoom(win, direction) {
+  if (!win || win.isDestroyed()) return 1.0;
+  const current = win.webContents.getZoomFactor();
+  if (direction > 0) {
+    const next = ZOOM_STEPS.find((z) => z > current + 0.01) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
+    return applyZoom(win, next);
+  }
+  const prev = [...ZOOM_STEPS].reverse().find((z) => z < current - 0.01) ?? ZOOM_STEPS[0];
+  return applyZoom(win, prev);
+}
 
 function extractMarkdownArgs(argv) {
   const paths = [];
@@ -129,6 +174,31 @@ function createMainWindow() {
     }
   });
 
+  // Browser-grade full-page zoom shortcuts (Ctrl +/- / 0, including Numpad)
+  const initialZoom = loadSavedZoom();
+  mainWindow.webContents.setVisualZoomLevelLimits(1, 1);
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.setZoomFactor(loadSavedZoom());
+    }
+  });
+  mainWindow.webContents.setZoomFactor(initialZoom);
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.alt) return;
+    if (!(input.control || input.meta)) return;
+    if (input.key === '+' || input.key === '=' || input.code === 'Equal' || input.code === 'NumpadAdd') {
+      event.preventDefault();
+      stepZoom(mainWindow, 1);
+    } else if (input.key === '-' || input.key === '_' || input.code === 'Minus' || input.code === 'NumpadSubtract') {
+      event.preventDefault();
+      stepZoom(mainWindow, -1);
+    } else if (input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {
+      event.preventDefault();
+      applyZoom(mainWindow, 1.0);
+    }
+  });
+
   const devUrl = process.env.ELECTRON_DEV_URL;
   if (devUrl) {
     mainWindow.loadURL(devUrl);
@@ -193,6 +263,17 @@ app.whenReady().then(() => {
     pendingLaunchPaths = [];
     return docs;
   });
+
+  // IPC: Full-page browser-style zoom controls
+  ipcMain.handle('desktop:getZoom', async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return loadSavedZoom();
+    return Math.round(mainWindow.webContents.getZoomFactor() * 100) / 100;
+  });
+
+  ipcMain.handle('desktop:zoomIn', async () => stepZoom(mainWindow, 1));
+  ipcMain.handle('desktop:zoomOut', async () => stepZoom(mainWindow, -1));
+  ipcMain.handle('desktop:zoomReset', async () => applyZoom(mainWindow, 1.0));
+  ipcMain.handle('desktop:setZoom', async (_event, factor) => applyZoom(mainWindow, factor));
 
   createMainWindow();
 

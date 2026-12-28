@@ -7,9 +7,11 @@ import {
   Maximize2,
   Menu,
   Minimize2,
+  Minus,
   Moon,
   Palette,
   PanelLeft,
+  Plus,
   Save,
   Sparkles,
   Sun,
@@ -84,6 +86,8 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [bgReady, setBgReady] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const isElectron = Boolean(window.sjskksDesktop?.isElectron);
+  const [zoomFactor, setZoomFactor] = useState(1);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -399,6 +403,47 @@ export default function App() {
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt);
       unsubDesktop?.();
+    };
+  }, [showToast]);
+
+  // Desktop Electron full-page browser zoom (Ctrl+Wheel, Ctrl+/-, Ctrl+0, navbar pill)
+  useEffect(() => {
+    const desktop = window.sjskksDesktop;
+    if (!desktop?.isElectron) return;
+
+    desktop.getZoom().then((z) => {
+      if (typeof z === 'number' && Number.isFinite(z)) setZoomFactor(z);
+    }).catch(() => {});
+
+    const unsubZoom = desktop.onZoomChanged((factor) => {
+      setZoomFactor(factor);
+      const pct = Math.round(factor * 100);
+      showToast(pct === 100 ? '页面缩放已重置 · 100%' : `页面缩放 · ${pct}%`);
+    });
+
+    let lastWheelAt = 0;
+    let deltaAccum = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelAt > 240) deltaAccum = 0;
+      deltaAccum += e.deltaY;
+      if (Math.abs(deltaAccum) < 24 || now - lastWheelAt < 75) return;
+      const dir = deltaAccum < 0 ? 1 : -1;
+      deltaAccum = 0;
+      lastWheelAt = now;
+      if (dir > 0) {
+        desktop.zoomIn().catch(() => {});
+      } else {
+        desktop.zoomOut().catch(() => {});
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      unsubZoom();
+      window.removeEventListener('wheel', onWheel);
     };
   }, [showToast]);
 
@@ -752,6 +797,43 @@ export default function App() {
                     <Save className="w-3 h-3" />
                     <span className="hidden sm:inline">保存</span>
                   </button>
+                )}
+                {isElectron && (
+                  <div
+                    className="hidden sm:inline-flex items-center h-7 rounded-full bg-base-200/80 border border-base-content/8 px-0.5 mr-0.5"
+                    title="全页缩放（Ctrl + 滚轮 / Ctrl + +/- / Ctrl + 0）"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => window.sjskksDesktop?.zoomOut()}
+                      disabled={zoomFactor <= 0.51}
+                      title="缩小页面 (Ctrl+-)"
+                      className="w-6 h-6 inline-flex items-center justify-center rounded-full text-base-content/60 hover:text-base-content hover:bg-base-100/80 disabled:opacity-30 transition-colors cursor-pointer"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.sjskksDesktop?.zoomReset()}
+                      title="点击重置为 100% (Ctrl+0)"
+                      className={`px-1.5 h-6 text-[11px] font-mono tabular-nums rounded-full transition-colors cursor-pointer ${
+                        Math.round(zoomFactor * 100) !== 100
+                          ? 'text-primary font-semibold hover:bg-base-100/80'
+                          : 'text-base-content/60 hover:text-base-content hover:bg-base-100/80'
+                      }`}
+                    >
+                      {Math.round(zoomFactor * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.sjskksDesktop?.zoomIn()}
+                      disabled={zoomFactor >= 2.99}
+                      title="放大页面 (Ctrl++)"
+                      className="w-6 h-6 inline-flex items-center justify-center rounded-full text-base-content/60 hover:text-base-content hover:bg-base-100/80 disabled:opacity-30 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
                 )}
                 <button
                   type="button"

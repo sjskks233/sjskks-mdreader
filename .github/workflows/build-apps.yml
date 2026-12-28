@@ -75,3 +75,42 @@ jobs:
         with:
           name: sjskks-mdreader-windows-exe
           path: release/*.exe
+
+  publish-release:
+    name: Publish GitHub Release (.apk & .exe)
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sjskks-mdreader-android-apk
+          path: dist-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: sjskks-mdreader-windows-exe
+          path: dist-release
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+          else
+            RELEASE_TAG="v1.0.0"
+          fi
+          ls -lh dist-release
+          cat <<'EOF' > release-notes.md
+          sjskks mdreader 双端安装包：
+          - **Android 安装包**：`sjskks-mdreader-android.apk`（传到手机直接安装）
+          - **Windows 桌面便携版**：`sjskks-mdreader-1.0.0-win-x64.exe`（免安装，支持全页缩放 `Ctrl+滚轮 / Ctrl+± / Ctrl+0`）
+          EOF
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist-release/* --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --notes-file release-notes.md
+          else
+            gh release create "$RELEASE_TAG" dist-release/* \
+              -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "sjskks mdreader ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+          fi
