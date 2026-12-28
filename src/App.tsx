@@ -134,15 +134,25 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(''), 2400);
   }, []);
 
-  // Sync DaisyUI data-theme & meta theme-color
+  // Sync DaisyUI data-theme, meta theme-color, and native Android status/nav bar appearance
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', settings.theme);
     saveSettings(settings);
+    const themeMeta = THEMES.find((t) => t.id === settings.theme);
+    const barBgMap: Record<ThemeId, string> = {
+      'sjskks-ivory': '#ffffff',
+      'sjskks-glass': '#f2f5f7',
+      'sjskks-obsidian': '#131820',
+      retro: '#ece3ca',
+      nord: '#eceff4',
+      coffee: '#20161f',
+    };
+    const barColor = barBgMap[settings.theme] || themeMeta?.swatches[0] || '#ffffff';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) {
-      const swatch = THEMES.find((t) => t.id === settings.theme)?.swatches[0] || '#fafaf8';
-      meta.content = swatch;
+      meta.content = barColor;
     }
+    window.AndroidSystemBars?.setAppearance(barColor, Boolean(themeMeta?.dark));
   }, [settings]);
 
   // Lazy load SiliconScale bg-blur.mp4 only in glass mode
@@ -699,7 +709,7 @@ export default function App() {
 
       {/* Main DaisyUI v5 Responsive Drawer Shell */}
       <div
-        className={`drawer relative z-10 h-screen overflow-hidden ${
+        className={`drawer relative z-10 h-dvh overflow-hidden ${
           desktopSidebar && viewMode !== 'focus' ? 'lg:drawer-open' : ''
         }`}
       >
@@ -712,10 +722,10 @@ export default function App() {
         />
 
         {/* Workspace Column */}
-        <div className="drawer-content flex flex-col h-screen overflow-hidden">
+        <div className="drawer-content flex flex-col h-dvh overflow-hidden">
           {/* Minimalist Sticky Navbar (Hidden in Focus Mode) */}
           {viewMode !== 'focus' && (
-            <header className="no-print glass-surface shrink-0 h-14 px-3 sm:px-5 flex items-center justify-between gap-2 border-b border-base-content/8 bg-base-100/95 z-20">
+            <header className="no-print glass-surface safe-header shrink-0 px-3 sm:px-5 flex items-center justify-between gap-2 border-b border-base-content/8 bg-base-100/95 z-20">
               {/* Left: Sidebar Toggle + Current Title */}
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <label
@@ -961,7 +971,7 @@ export default function App() {
 
           {/* Mobile Bottom DaisyUI v5 Dock (Thumb-Friendly Dual-Platform Touch) */}
           {viewMode !== 'focus' && (
-            <div className="no-print dock dock-sm md:hidden glass-surface bg-base-100/95 border-t border-base-content/8 z-20">
+            <div className="no-print dock dock-sm safe-dock md:hidden glass-surface bg-base-100/95 border-t border-base-content/8 z-20">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}

@@ -176,7 +176,7 @@ html[data-theme="sjskks-glass"] .glass-sheet {
 /* Hairline Reading Progress Bar (Pure GPU transform: scaleX, zero layout thrash) */
 .reading-progress {
   position: fixed;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   left: 0;
   width: 100%;
   height: 2px;
@@ -189,10 +189,19 @@ html[data-theme="sjskks-glass"] .glass-sheet {
   pointer-events: none;
 }
 
+/* Safe-area helpers for standalone PWA / notched displays */
+.safe-header {
+  padding-top: env(safe-area-inset-top, 0px);
+  min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+.safe-dock {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* Sliding Pill Segmented Control (Signature SiliconScale touch) */
 .pill-tabs {
   position: relative;
-  display: inline-flex;
   align-items: center;
   padding: 3px;
   border-radius: 999px;

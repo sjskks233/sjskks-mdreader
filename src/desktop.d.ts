@@ -20,5 +20,8 @@ export interface SjskksDesktopAPI {
 declare global {
   interface Window {
     sjskksDesktop?: SjskksDesktopAPI;
+    AndroidSystemBars?: {
+      setAppearance: (bgHex: string, isDark: boolean) => void;
+    };
   }
 }
