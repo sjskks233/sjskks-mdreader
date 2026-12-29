@@ -1,13 +1,21 @@
 {
+  "id": "./",
   "name": "sjskks mdreader",
   "short_name": "mdreader",
-  "description": "极简高级双端 Markdown 阅读与轻写作工作室",
+  "description": "极简高级三端 Markdown 阅读与轻写作工作室（Windows / Android / iOS）",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#fafaf8",
-  "theme_color": "#0e1013",
+  "theme_color": "#ffffff",
   "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./icon-192.png",
       "sizes": "192x192",

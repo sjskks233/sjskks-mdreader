@@ -98,19 +98,26 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             RELEASE_TAG="${GITHUB_REF_NAME}"
           else
-            RELEASE_TAG="v1.0.0"
+            RELEASE_TAG="v2.0.0"
           fi
           ls -lh dist-release
           cat <<'EOF' > release-notes.md
-          sjskks mdreader 双端安装包：
-          - **Windows 绿色免安装版（推荐，秒开）**：`sjskks-mdreader-1.0.0-win-x64.zip` — 解压后直接双击 `sjskks mdreader.exe`
-          - **Windows 标准安装版**：`sjskks-mdreader-1.0.0-setup.exe` — 支持桌面快捷方式与 `.md` 文件双击关联
-          - **Android 安装包**：`sjskks-mdreader-android.apk` — 传到手机直接安装（已适配 Android 15 顶部状态栏/灵动岛安全区）
+          ### sjskks mdreader 2.0 — 三端极简 Markdown 阅读与轻写作工作室
 
-          > **提示**：个人开源应用未购买商业代码签名，若 Windows 弹出蓝色 SmartScreen 提示，点 **「更多信息」→「仍要运行」** 即可。桌面版支持浏览器式全页缩放（`Ctrl+滚轮` / `Ctrl+±` / `Ctrl+0`）。
+          - **iOS（iPhone / iPad）**：用 Safari 打开在线版 https://sjskks233.github.io/sjskks-mdreader/ → 点底部「分享」→ **「添加到主屏幕」**（支持离线、独立全屏、安全区与灵动岛适配，永不掉签）
+          - **Windows 绿色免安装版（推荐，秒开）**：`sjskks-mdreader-2.0.0-win-x64.zip` — 解压后直接双击 `sjskks mdreader.exe`
+          - **Windows 标准安装版**：`sjskks-mdreader-2.0.0-setup.exe` — 支持桌面快捷方式与 `.md` 文件双击关联
+          - **Android 安装包**：`sjskks-mdreader-android.apk` — 已适配 Android 15 顶部状态栏 / 灵动岛安全区
+
+          #### 2.0 更新亮点
+          - 借鉴 **DaisyUI v5** 重塑主题色卡画廊（8 款实时预览主题，新增「丝绸暖瓷」「静谧柔暗」）、面包屑导航、文档元信息徽章、来源筛选器与内置 30 秒同步教程
+          - 新增 **手机/平板端目录大纲抽屉** 与 **零卡顿悬浮回到顶部按钮**
+          - 桌面版支持浏览器式全页无损缩放（`Ctrl+滚轮` / `Ctrl+±` / `Ctrl+0`）
+          - iOS Safari 专项精修（180×180 不透明桌面图标、防输入框自动放大、刘海/灵动岛与底部手势条安全区）
+
+          > **提示**：个人开源应用未购买商业代码签名，若 Windows 弹出蓝色 SmartScreen 提示，点 **「更多信息」→「仍要运行」** 即可。
           EOF
           if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release delete-asset "$RELEASE_TAG" "sjskks-mdreader-1.0.0-win-x64.exe" -y -R "$GITHUB_REPOSITORY" || true
             gh release upload "$RELEASE_TAG" dist-release/* --clobber -R "$GITHUB_REPOSITORY"
             gh release edit "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --notes-file release-notes.md
           else

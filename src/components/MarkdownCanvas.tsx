@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Clock, FileText, FolderOpen, Github } from 'lucide-react';
+import { Clock, FileText, FolderOpen, Github, Hash } from 'lucide-react';
 import { renderMermaidInElement, type ParsedMarkdown } from '../lib/markdown';
 import type { MarkdownDoc, ReaderSettings } from '../types';
 
@@ -95,27 +95,30 @@ export const MarkdownCanvas: React.FC<MarkdownCanvasProps> = React.memo(({
       key={doc.id}
       className={`anim-doc-enter mx-auto w-full ${WIDTH_CLASS[settings.width]} transition-[max-width] duration-300`}
     >
-      <div className="glass-sheet rounded-2xl px-6 py-8 sm:px-12 sm:py-12 bg-base-100 border border-base-content/8 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_16px_40px_-28px_rgba(0,0,0,0.16)] transition-shadow duration-300">
-        {/* Subtle Editorial Metadata Strip */}
-        <div className="no-print mb-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-base-content/50 border-b border-base-content/8 pb-4">
-          <span className="inline-flex items-center gap-1.5 font-medium text-base-content/65">
-            <SourceIcon className="w-3.5 h-3.5 text-primary" />
+      <div className="glass-sheet card rounded-2xl px-5 py-7 sm:px-12 sm:py-12 bg-base-100 border border-base-content/8 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_16px_40px_-28px_rgba(0,0,0,0.16)] transition-shadow duration-300">
+        {/* DaisyUI v5 Editorial Metadata Strip */}
+        <div className="no-print mb-7 flex flex-wrap items-center gap-2 text-xs text-base-content/55 border-b border-base-content/8 pb-4">
+          <span className="badge badge-soft badge-primary badge-sm gap-1.5 font-medium">
+            <SourceIcon className="w-3 h-3" />
             {sourceBadge.label}
           </span>
-          <span className="opacity-35">·</span>
-          <span className="font-mono">{parsed.wordCount.toLocaleString()} 字</span>
-          <span className="opacity-35">·</span>
-          <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" />约 {parsed.readMinutes} 分钟
+          <span className="badge badge-ghost badge-sm font-mono text-[11px] text-base-content/60">
+            {parsed.wordCount.toLocaleString()} 字
           </span>
+          <span className="badge badge-ghost badge-sm gap-1 text-[11px] text-base-content/60">
+            <Clock className="w-3 h-3" />约 {parsed.readMinutes} 分钟
+          </span>
+          {parsed.headings.length > 0 && (
+            <span className="hidden sm:inline-flex badge badge-ghost badge-sm gap-1 text-[11px] text-base-content/55">
+              <Hash className="w-3 h-3" />
+              {parsed.headings.length} 节
+            </span>
+          )}
           {doc.dirty && (
-            <>
-              <span className="opacity-35">·</span>
-              <span className="inline-flex items-center gap-1 text-primary font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                未保存
-              </span>
-            </>
+            <span className="badge badge-soft badge-accent badge-sm gap-1.5 font-medium ml-auto">
+              <span className="status status-accent status-xs" />
+              未保存
+            </span>
           )}
         </div>
 

@@ -64,11 +64,14 @@ function sdSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(pax - bax * h, pay - bay * h);
 }
 
-function sampleIconPixel(nx, ny) {
+function sampleIconPixel(nx, ny, opaqueSquare = false) {
   // nx, ny in [0, 64]
-  const bgDist = sdRoundedBox(nx, ny, 32, 32, 31.2, 31.2, 15.5);
-  if (bgDist > 0.7) return [0, 0, 0, 0];
-  const bgAlpha = Math.max(0, Math.min(1, 0.5 - bgDist));
+  let bgAlpha = 1;
+  if (!opaqueSquare) {
+    const bgDist = sdRoundedBox(nx, ny, 32, 32, 31.2, 31.2, 15.5);
+    if (bgDist > 0.7) return [0, 0, 0, 0];
+    bgAlpha = Math.max(0, Math.min(1, 0.5 - bgDist));
+  }
 
   // Deep obsidian editorial square #0e1013 with subtle gradient
   let r = 14 + (ny / 64) * 5;
@@ -112,7 +115,7 @@ function sampleIconPixel(nx, ny) {
   return [Math.round(r), Math.round(g), Math.round(b), Math.round(bgAlpha * 255)];
 }
 
-function renderIconPNG(size) {
+function renderIconPNG(size, opaqueSquare = false) {
   const rgba = Buffer.alloc(size * size * 4);
   // 2x2 supersampling for silky anti-aliased edges
   for (let y = 0; y < size; y++) {
@@ -122,7 +125,7 @@ function renderIconPNG(size) {
         for (let sx = 0; sx < 2; sx++) {
           const nx = ((x + (sx + 0.5) * 0.5) / size) * 64;
           const ny = ((y + (sy + 0.5) * 0.5) / size) * 64;
-          const [pr, pg, pb, pa] = sampleIconPixel(nx, ny);
+          const [pr, pg, pb, pa] = sampleIconPixel(nx, ny, opaqueSquare);
           sr += pr * pa;
           sg += pg * pa;
           sb += pb * pa;
@@ -176,12 +179,14 @@ fs.mkdirSync(publicDir, { recursive: true });
 const png512 = renderIconPNG(512);
 const png256 = renderIconPNG(256);
 const png192 = renderIconPNG(192);
+const png180Apple = renderIconPNG(180, true);
 const png64 = renderIconPNG(64);
 const png32 = renderIconPNG(32);
 
 fs.writeFileSync(path.join(buildDir, 'icon.png'), png512);
 fs.writeFileSync(path.join(publicDir, 'icon-192.png'), png192);
 fs.writeFileSync(path.join(publicDir, 'icon-512.png'), png512);
+fs.writeFileSync(path.join(publicDir, 'apple-touch-icon.png'), png180Apple);
 fs.writeFileSync(
   path.join(buildDir, 'icon.ico'),
   buildICO([
@@ -221,4 +226,4 @@ if (fs.existsSync(androidRes)) {
   console.log('✓ Updated Android mipmap launcher icons (mdpi..xxxhdpi)');
 }
 
-console.log('✓ Generated build/icon.png, build/icon.ico, public/icon-192.png, public/icon-512.png');
+console.log('✓ Generated build/icon.png, build/icon.ico, public/icon-192.png, public/icon-512.png, public/apple-touch-icon.png');

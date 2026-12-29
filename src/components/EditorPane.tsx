@@ -74,17 +74,17 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
   ];
 
   return (
-    <div className="glass-sheet flex flex-col h-full rounded-2xl bg-base-100 border border-base-content/8 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      {/* Minimal Formatting Strip */}
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-base-content/8 bg-base-200/45">
+    <div className="glass-sheet card flex flex-col h-full rounded-2xl bg-base-100 border border-base-content/8 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      {/* DaisyUI v5 Compact Formatting Bar (16px mobile input prevents iOS Safari zoom) */}
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-4 py-2.5 border-b border-base-content/8 bg-base-200/45">
         <input
           type="text"
           value={doc.title}
           onChange={(e) => onChangeTitle(e.target.value)}
           placeholder="文档标题…"
-          className="bg-transparent text-sm font-semibold text-base-content outline-none flex-1 min-w-0 placeholder:text-base-content/35"
+          className="bg-transparent text-base sm:text-sm font-semibold text-base-content outline-none flex-1 min-w-[140px] placeholder:text-base-content/35"
         />
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="join shrink-0 bg-base-100/80 border border-base-content/8 rounded-xl p-0.5">
           {tools.map((t) => {
             const Icon = t.icon;
             return (
@@ -93,7 +93,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
                 type="button"
                 title={t.title}
                 onClick={t.action}
-                className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-base-content"
+                className="btn btn-ghost btn-xs btn-square join-item text-base-content/65 hover:text-primary"
               >
                 <Icon className="w-3.5 h-3.5" />
               </button>
@@ -102,7 +102,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
         </div>
       </div>
 
-      {/* Pure Distraction-Free Monospace Markdown Area */}
+      {/* Distraction-Free Monospace Markdown Area (16px on mobile prevents iOS Safari focus zoom) */}
       <textarea
         ref={taRef}
         value={doc.content}
@@ -110,7 +110,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({
         onKeyDown={handleKeyDown}
         spellCheck={false}
         placeholder="开始书写 Markdown…"
-        className="flex-1 w-full resize-none bg-transparent p-5 sm:p-6 font-mono text-[14px] leading-7 text-base-content/90 outline-none placeholder:text-base-content/30"
+        className="flex-1 w-full resize-none bg-transparent p-4 sm:p-6 font-mono text-[16px] sm:text-[14px] leading-7 text-base-content/90 outline-none placeholder:text-base-content/30"
       />
     </div>
   );

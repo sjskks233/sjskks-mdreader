@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUp,
   BookOpen,
   Columns2,
   FolderOpen,
   Github,
+  ListTree,
   Maximize2,
   Menu,
   Minimize2,
@@ -20,7 +22,13 @@ import {
 import { Sidebar } from './components/Sidebar';
 import { MarkdownCanvas } from './components/MarkdownCanvas';
 import { EditorPane } from './components/EditorPane';
-import { AppearanceModal, SearchModal, SyncModal } from './components/Modals';
+import {
+  AppearanceModal,
+  IosInstallModal,
+  MobileTocModal,
+  SearchModal,
+  SyncModal,
+} from './components/Modals';
 import { parseMarkdown } from './lib/markdown';
 import {
   loadActiveDocId,
@@ -77,6 +85,8 @@ export default function App() {
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [tocOpen, setTocOpen] = useState(false);
+  const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const [syncBusy, setSyncBusy] = useState(false);
   const [ghConfig, setGhConfig] = useState<GitHubSyncConfig>(() => loadGitHubConfig());
 
@@ -89,9 +99,20 @@ export default function App() {
   const isElectron = Boolean(window.sjskksDesktop?.isElectron);
   const [zoomFactor, setZoomFactor] = useState(1);
 
+  const showIosInstallHint = useMemo(() => {
+    if (isElectron || typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent;
+    const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    return isIos && !isStandalone;
+  }, [isElectron]);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const backToTopRef = useRef<HTMLButtonElement | null>(null);
   const scrollRafRef = useRef<number | null>(null);
   const activeHeadingRef = useRef('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -134,20 +155,12 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(''), 2400);
   }, []);
 
-  // Sync DaisyUI data-theme, meta theme-color, and native Android status/nav bar appearance
+  // Sync DaisyUI data-theme, meta theme-color (iOS/PWA), and native Android status/nav bar appearance
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', settings.theme);
     saveSettings(settings);
     const themeMeta = THEMES.find((t) => t.id === settings.theme);
-    const barBgMap: Record<ThemeId, string> = {
-      'sjskks-ivory': '#ffffff',
-      'sjskks-glass': '#f2f5f7',
-      'sjskks-obsidian': '#131820',
-      retro: '#ece3ca',
-      nord: '#eceff4',
-      coffee: '#20161f',
-    };
-    const barColor = barBgMap[settings.theme] || themeMeta?.swatches[0] || '#ffffff';
+    const barColor = themeMeta?.barColor || '#ffffff';
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) {
       meta.content = barColor;
@@ -209,6 +222,9 @@ export default function App() {
       const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, el.scrollTop / maxScroll)) : 0;
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
+      if (backToTopRef.current) {
+        backToTopRef.current.classList.toggle('visible', el.scrollTop > 420);
       }
     };
 
@@ -616,12 +632,14 @@ export default function App() {
         if (searchOpen) setSearchOpen(false);
         else if (appearanceOpen) setAppearanceOpen(false);
         else if (syncOpen) setSyncOpen(false);
+        else if (tocOpen) setTocOpen(false);
+        else if (iosInstallOpen) setIosInstallOpen(false);
         else if (viewMode === 'focus') withViewTransition(() => setViewMode('read'));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleSave, searchOpen, appearanceOpen, syncOpen, viewMode]);
+  }, [handleSave, searchOpen, appearanceOpen, syncOpen, tocOpen, iosInstallOpen, viewMode]);
 
   // Global drag-and-drop .md files
   useEffect(() => {
@@ -725,7 +743,7 @@ export default function App() {
         <div className="drawer-content flex flex-col h-dvh overflow-hidden">
           {/* Minimalist Sticky Navbar (Hidden in Focus Mode) */}
           {viewMode !== 'focus' && (
-            <header className="no-print glass-surface safe-header shrink-0 px-3 sm:px-5 flex items-center justify-between gap-2 border-b border-base-content/8 bg-base-100/95 z-20">
+            <header className="no-print glass-surface safe-header shrink-0 px-3 sm:px-5 flex items-center justify-between gap-2 border-b border-base-content/8 bg-base-100 z-20">
               {/* Left: Sidebar Toggle + Current Title */}
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <label
@@ -744,13 +762,25 @@ export default function App() {
                   <PanelLeft className="w-4 h-4" />
                 </button>
                 <div className="min-w-0 flex items-center gap-2">
-                  {!desktopSidebar && (
-                    <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold mr-1">
-                      <span className="w-2 h-2 rounded-full bg-accent" />
-                      sjskks
-                    </span>
-                  )}
-                  <span className="text-sm font-medium truncate text-base-content/85">
+                  <div className="breadcrumbs hidden lg:block text-xs py-0 max-w-[300px]">
+                    <ul>
+                      {!desktopSidebar && (
+                        <li className="font-semibold text-base-content/75">
+                          <span className="status status-accent status-xs mr-1.5" />
+                          sjskks
+                        </li>
+                      )}
+                      {mountedFolderName && activeDoc?.source === 'folder' && (
+                        <li className="text-base-content/45 truncate max-w-[110px]">
+                          {mountedFolderName}
+                        </li>
+                      )}
+                      <li className="font-medium text-base-content/90 truncate">
+                        {activeDoc?.title}
+                      </li>
+                    </ul>
+                  </div>
+                  <span className="lg:hidden text-sm font-medium truncate text-base-content/85">
                     {activeDoc?.title}
                   </span>
                 </div>
@@ -845,6 +875,16 @@ export default function App() {
                     </button>
                   </div>
                 )}
+                {parsed.headings.length >= 2 && viewMode === 'read' && (
+                  <button
+                    type="button"
+                    onClick={() => setTocOpen(true)}
+                    title="目录大纲"
+                    className="xl:hidden btn btn-ghost btn-sm btn-square text-base-content/70 hover:text-base-content"
+                  >
+                    <ListTree className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={cycleQuickTheme}
@@ -879,12 +919,24 @@ export default function App() {
               type="button"
               onClick={() => withViewTransition(() => setViewMode('read'))}
               title="退出专注模式 (Esc)"
-              className="no-print fixed top-4 right-5 z-30 btn btn-xs rounded-full glass-surface bg-base-100/85 border border-base-content/12 text-base-content/70 hover:text-base-content gap-1.5 shadow-sm"
+              className="no-print safe-focus-exit fixed right-5 z-30 btn btn-xs rounded-full glass-surface bg-base-100/85 border border-base-content/12 text-base-content/70 hover:text-base-content gap-1.5 shadow-sm"
             >
               <Minimize2 className="w-3.5 h-3.5" />
               退出专注
             </button>
           )}
+
+          {/* Zero-rerender Floating Back-to-Top Button */}
+          <button
+            ref={backToTopRef}
+            type="button"
+            aria-label="回到顶部"
+            title="回到顶部"
+            onClick={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="no-print back-to-top-fab btn btn-circle btn-sm bg-base-100/95 border border-base-content/12 text-base-content/70 hover:text-primary shadow-md"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </button>
 
           {/* Main Content Scroll Area (Dedicated GPU Compositor Layer) */}
           <div
@@ -971,7 +1023,7 @@ export default function App() {
 
           {/* Mobile Bottom DaisyUI v5 Dock (Thumb-Friendly Dual-Platform Touch) */}
           {viewMode !== 'focus' && (
-            <div className="no-print dock dock-sm safe-dock md:hidden glass-surface bg-base-100/95 border-t border-base-content/8 z-20">
+            <div className="no-print dock dock-sm safe-dock md:hidden glass-surface bg-base-100 border-t border-base-content/10 z-20">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
@@ -1044,6 +1096,11 @@ export default function App() {
               }}
               canInstallPwa={Boolean(installPrompt)}
               onInstallPwa={handleInstallPwa}
+              showIosInstallHint={showIosInstallHint}
+              onOpenIosInstall={() => {
+                setMobileDrawerOpen(false);
+                setIosInstallOpen(true);
+              }}
             />
           </div>
         </div>
@@ -1077,6 +1134,19 @@ export default function App() {
         }}
         onPull={handlePullGitHub}
         onPushCurrent={handlePushGitHub}
+      />
+
+      <MobileTocModal
+        open={tocOpen}
+        headings={parsed.headings}
+        activeHeading={activeHeading}
+        onClose={() => setTocOpen(false)}
+        onSelect={scrollToHeading}
+      />
+
+      <IosInstallModal
+        open={iosInstallOpen}
+        onClose={() => setIosInstallOpen(false)}
       />
 
       {/* Restrained DaisyUI Toast */}

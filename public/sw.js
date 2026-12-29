@@ -1,7 +1,7 @@
-// Offline-first Service Worker v2 for sjskks mdreader PWA
+// Offline-first Service Worker v3 for sjskks mdreader 2.0 PWA (iOS / Android / Desktop)
 // Uses Network-First for HTML navigation so updates apply immediately on refresh,
 // and Cache-First only for hashed static assets.
-const CACHE_NAME = 'sjskks-mdreader-v2';
+const CACHE_NAME = 'sjskks-mdreader-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
