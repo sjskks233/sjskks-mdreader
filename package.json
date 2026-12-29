@@ -77,19 +77,25 @@
     ],
     "win": {
       "icon": "build/icon.ico",
+      "artifactName": "sjskks-mdreader-${version}-win-x64.${ext}",
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "zip",
           "arch": ["x64"]
         }
       ]
     },
-    "portable": {
-      "artifactName": "sjskks-mdreader-${version}-win-x64.exe"
-    },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "sjskks mdreader",
       "artifactName": "sjskks-mdreader-${version}-setup.exe"
     }
   }

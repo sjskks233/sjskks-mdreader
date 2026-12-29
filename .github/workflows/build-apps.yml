@@ -69,15 +69,17 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Build Windows portable exe
+      - name: Build Windows installer (.exe) & portable archive (.zip)
         run: pnpm run icons && pnpm run build:win
       - uses: actions/upload-artifact@v4
         with:
-          name: sjskks-mdreader-windows-exe
-          path: release/*.exe
+          name: sjskks-mdreader-windows-dist
+          path: |
+            release/*.exe
+            release/*.zip
 
   publish-release:
-    name: Publish GitHub Release (.apk & .exe)
+    name: Publish GitHub Release (.apk, .exe & .zip)
     needs: [build-android, build-windows]
     runs-on: ubuntu-latest
     steps:
@@ -87,7 +89,7 @@ jobs:
           path: dist-release
       - uses: actions/download-artifact@v4
         with:
-          name: sjskks-mdreader-windows-exe
+          name: sjskks-mdreader-windows-dist
           path: dist-release
       - name: Create or update GitHub Release
         env:
@@ -101,10 +103,14 @@ jobs:
           ls -lh dist-release
           cat <<'EOF' > release-notes.md
           sjskks mdreader 双端安装包：
-          - **Android 安装包**：`sjskks-mdreader-android.apk`（传到手机直接安装）
-          - **Windows 桌面便携版**：`sjskks-mdreader-1.0.0-win-x64.exe`（免安装，支持全页缩放 `Ctrl+滚轮 / Ctrl+± / Ctrl+0`）
+          - **Windows 绿色免安装版（推荐，秒开）**：`sjskks-mdreader-1.0.0-win-x64.zip` — 解压后直接双击 `sjskks mdreader.exe`
+          - **Windows 标准安装版**：`sjskks-mdreader-1.0.0-setup.exe` — 支持桌面快捷方式与 `.md` 文件双击关联
+          - **Android 安装包**：`sjskks-mdreader-android.apk` — 传到手机直接安装（已适配 Android 15 顶部状态栏/灵动岛安全区）
+
+          > **提示**：个人开源应用未购买商业代码签名，若 Windows 弹出蓝色 SmartScreen 提示，点 **「更多信息」→「仍要运行」** 即可。桌面版支持浏览器式全页缩放（`Ctrl+滚轮` / `Ctrl+±` / `Ctrl+0`）。
           EOF
           if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete-asset "$RELEASE_TAG" "sjskks-mdreader-1.0.0-win-x64.exe" -y -R "$GITHUB_REPOSITORY" || true
             gh release upload "$RELEASE_TAG" dist-release/* --clobber -R "$GITHUB_REPOSITORY"
             gh release edit "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --notes-file release-notes.md
           else
