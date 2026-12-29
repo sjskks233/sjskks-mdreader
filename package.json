@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "icons": "node scripts/gen-icons.mjs",
     "electron:dev": "electron .",
-    "build:win": "vite build && electron-builder --win",
+    "build:win": "vite build && electron-builder --win --publish never",
     "build:win:local": "vite build && electron-builder --win dir",
     "cap:sync": "vite build && cap sync android"
   },
