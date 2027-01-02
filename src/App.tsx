@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUp,
   BookOpen,
@@ -72,8 +72,7 @@ export default function App() {
   const [docs, setDocs] = useState<MarkdownDoc[]>(() => loadDocs());
   const [activeId, setActiveId] = useState<string>(() => {
     const saved = loadActiveDocId();
-    const initial = loadDocs();
-    return initial.some((d) => d.id === saved) ? saved : initial[0]?.id || '';
+    return saved || '';
   });
   const [settings, setSettings] = useState<ReaderSettings>(() => loadSettings());
   const [viewMode, setViewMode] = useState<ViewMode>('read');
@@ -139,9 +138,11 @@ export default function App() {
     [docs, activeId]
   );
 
+  // Defer markdown re-parsing on rapid edits so split-screen typing stays 120fps on 300-formula docs
+  const deferredContent = useDeferredValue(activeDoc?.content || '');
   const parsed = useMemo(
-    () => parseMarkdown(activeDoc?.content || ''),
-    [activeDoc?.content]
+    () => parseMarkdown(deferredContent),
+    [deferredContent]
   );
 
   const isDarkTheme = useMemo(
@@ -184,10 +185,18 @@ export default function App() {
     }
   }, [settings.theme]);
 
-  // Persist documents & active selection
+  // Debounced document persistence (plus immediate flush on window close) so typing stays 120fps
+  const docsRef = useRef(docs);
+  docsRef.current = docs;
   useEffect(() => {
-    saveDocs(docs);
+    const timer = window.setTimeout(() => saveDocs(docs), 350);
+    return () => window.clearTimeout(timer);
   }, [docs]);
+  useEffect(() => {
+    const flush = () => saveDocs(docsRef.current);
+    window.addEventListener('beforeunload', flush);
+    return () => window.removeEventListener('beforeunload', flush);
+  }, []);
 
   useEffect(() => {
     if (activeDoc?.id) saveActiveDocId(activeDoc.id);

@@ -90,9 +90,9 @@ function protectMathBeforeMarkdown(src: string): {
     return token;
   };
 
-  // 1. Protect fenced code blocks and inline code spans (supporting multi-backtick spans)
+  // 1. Protect fenced code blocks and inline code spans (strictly linear-time, zero ReDoS)
   let text = src.replace(/(^|\n)[ \t]*(?:```[\s\S]*?```|~~~[\s\S]*?~~~)/g, stashCode);
-  text = text.replace(/(`+)([^\n`]|(?<!`)\1(?!`))+?\1/g, stashCode);
+  text = text.replace(/``[^`\n]+``|`[^`\n]+`/g, stashCode);
 
   // 2. Display math: $$ ... $$
   text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr: string) => {
@@ -137,7 +137,15 @@ function protectMathBeforeMarkdown(src: string): {
   return { prepared, mathStash };
 }
 
+// Cache rendered KaTeX HTML across edits/switches (cuts formula sheet render & split-typing time dramatically)
+const katexCache = new Map<string, string>();
+const MAX_KATEX_CACHE = 800;
+
 function renderStashedMath(item: StashedMath): string {
+  const cacheKey = `${item.display ? 'D' : 'I'}:${item.expr}`;
+  const cached = katexCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+
   try {
     const rendered = katex
       .renderToString(item.expr, {
@@ -145,13 +153,19 @@ function renderStashedMath(item: StashedMath): string {
         throwOnError: false,
         strict: false,
         trust: false,
-        output: 'htmlAndMathml',
+        output: 'html',
         macros: { ...KATEX_MACROS },
       })
       // Keep rendered math single-line so nothing downstream can misinterpret embedded SVG newlines
       .replace(/\r?\n/g, ' ');
 
-    return item.display ? `<span class="md-math-block">${rendered}</span>` : rendered;
+    const html = item.display ? `<span class="md-math-block">${rendered}</span>` : rendered;
+    if (katexCache.size >= MAX_KATEX_CACHE) {
+      const firstKey = katexCache.keys().next().value;
+      if (firstKey !== undefined) katexCache.delete(firstKey);
+    }
+    katexCache.set(cacheKey, html);
+    return html;
   } catch {
     return `<code>${escapeHtml(item.expr)}</code>`;
   }

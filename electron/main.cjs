@@ -121,20 +121,24 @@ function scanDirectory(rootDir) {
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
-  app.quit();
+  // Exit synchronously without registering app.whenReady() to avoid zombie white windows
+  app.exit(0);
 } else {
   pendingLaunchPaths = extractMarkdownArgs(process.argv);
 
   app.on('second-instance', (_event, argv) => {
     const incoming = extractMarkdownArgs(argv);
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-      if (incoming.length > 0) {
-        const docs = incoming.map((p) => readDiskDoc(p)).filter(Boolean);
-        if (docs.length > 0) {
-          mainWindow.webContents.send('desktop:open-files', docs);
-        }
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      if (app.isReady()) createMainWindow();
+      return;
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    if (incoming.length > 0) {
+      const docs = incoming.map((p) => readDiskDoc(p)).filter(Boolean);
+      if (docs.length > 0) {
+        mainWindow.webContents.send('desktop:open-files', docs);
       }
     }
   });
@@ -148,6 +152,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 720,
     minHeight: 540,
+    show: false,
     backgroundColor: '#fafaf8',
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
@@ -158,6 +163,16 @@ function createMainWindow() {
       sandbox: true,
     },
   });
+
+  // Show smoothly once first paint is ready (with safety fallback so it never stays hidden)
+  let shown = false;
+  const revealWindow = () => {
+    if (shown || !mainWindow || mainWindow.isDestroyed()) return;
+    shown = true;
+    mainWindow.show();
+  };
+  mainWindow.once('ready-to-show', revealWindow);
+  const showFallbackTimer = setTimeout(revealWindow, 1800);
 
   // Open external links cleanly in the system browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -175,14 +190,21 @@ function createMainWindow() {
   });
 
   // Browser-grade full-page zoom shortcuts (Ctrl +/- / 0, including Numpad)
-  const initialZoom = loadSavedZoom();
-  mainWindow.webContents.setVisualZoomLevelLimits(1, 1);
-  mainWindow.webContents.on('did-finish-load', () => {
+  const applyInitialZoom = () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
       mainWindow.webContents.setZoomFactor(loadSavedZoom());
     }
+  };
+  mainWindow.webContents.on('dom-ready', applyInitialZoom);
+  mainWindow.webContents.on('did-finish-load', applyInitialZoom);
+
+  // Auto-recover if renderer ever crashes or fails initial load
+  mainWindow.webContents.on('render-process-gone', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    }
   });
-  mainWindow.webContents.setZoomFactor(initialZoom);
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.alt) return;
@@ -207,11 +229,12 @@ function createMainWindow() {
   }
 
   mainWindow.on('closed', () => {
+    clearTimeout(showFallbackTimer);
     mainWindow = null;
   });
 }
 
-app.whenReady().then(() => {
+if (gotLock) app.whenReady().then(() => {
   // IPC: Open one or more .md files natively
   ipcMain.handle('desktop:openFiles', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
@@ -283,5 +306,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
 });
