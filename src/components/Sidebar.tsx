@@ -74,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex items-center gap-2 select-none">
           <span className="status status-accent shadow-[0_0_10px_rgba(16,221,196,0.75)]" />
           <span className="text-[15px] font-bold tracking-tight">sjskks</span>
-          <span className="badge badge-xs badge-soft badge-primary font-mono">2.0</span>
+          <span className="badge badge-xs badge-soft badge-primary font-mono">2.1</span>
         </div>
         <button
           type="button"

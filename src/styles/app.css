@@ -549,13 +549,14 @@ html[data-theme="dim"] .hljs-type,
 html[data-theme="coffee"] .hljs-built_in,
 html[data-theme="coffee"] .hljs-type { color: #5eead4; }
 
-/* Tables */
+/* Tables (generous spacing & zero clipping for embedded KaTeX formulas) */
 .md-article table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.92em;
   display: block;
   overflow-x: auto;
+  overflow-y: visible;
 }
 .md-article th {
   font-weight: 600;
@@ -564,8 +565,97 @@ html[data-theme="coffee"] .hljs-type { color: #5eead4; }
 }
 .md-article th,
 .md-article td {
-  padding: 0.65rem 0.9rem;
+  padding: 0.72rem 0.95rem;
+  line-height: 1.75;
+  vertical-align: middle;
   border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
+
+/* GitHub / Obsidian Editorial Callout Boxes */
+.md-callout {
+  margin: 1.35em 0;
+  padding: 0.95em 1.15em;
+  border-radius: 0.85rem;
+  border-left: 3.5px solid var(--color-info);
+  background: color-mix(in oklab, var(--color-info) 8%, var(--color-base-100));
+}
+.md-callout-title {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.35em;
+  color: var(--color-info);
+}
+.md-callout-body > :first-child { margin-top: 0; }
+.md-callout-body > :last-child { margin-bottom: 0; }
+
+.md-callout-tip {
+  border-left-color: var(--color-success);
+  background: color-mix(in oklab, var(--color-success) 8%, var(--color-base-100));
+}
+.md-callout-tip .md-callout-title { color: var(--color-success); }
+
+.md-callout-important {
+  border-left-color: var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));
+}
+.md-callout-important .md-callout-title { color: var(--color-primary); }
+
+.md-callout-warning {
+  border-left-color: var(--color-warning);
+  background: color-mix(in oklab, var(--color-warning) 10%, var(--color-base-100));
+}
+.md-callout-warning .md-callout-title { color: var(--color-warning); }
+
+.md-callout-caution {
+  border-left-color: var(--color-error);
+  background: color-mix(in oklab, var(--color-error) 9%, var(--color-base-100));
+}
+.md-callout-caution .md-callout-title { color: var(--color-error); }
+
+/* Collapsible <details> / <summary> blocks (ideal for exercise solutions & proofs) */
+.md-article details {
+  margin: 1.25em 0;
+  padding: 0.75em 1.05em;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 11%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 2.5%, var(--color-base-100));
+}
+.md-article summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-base-content);
+  user-select: none;
+}
+.md-article details[open] > summary {
+  margin-bottom: 0.65em;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+/* Inline Mark, Keyboard Keys & Clickable Images */
+.md-article mark {
+  background: color-mix(in oklab, var(--brand-teal) 26%, transparent);
+  color: inherit;
+  padding: 0.08em 0.32em;
+  border-radius: 0.32rem;
+}
+.md-article kbd {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  padding: 0.14em 0.42em;
+  border-radius: 0.38rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 5%, var(--color-base-100));
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--color-base-content) 15%, transparent);
+}
+.md-article img {
+  border-radius: 0.75rem;
+  cursor: zoom-in;
+  transition: transform 0.22s var(--ease-arrive), box-shadow 0.22s ease;
+}
+.md-article img:hover {
+  box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.3);
 }
 
 /* Interactive Task Checkboxes (clean, no redundant list bullets) */
@@ -593,11 +683,27 @@ html[data-theme="coffee"] .hljs-type { color: #5eead4; }
   animation: md-check-pop 0.28s var(--ease-spring);
 }
 
-/* KaTeX Math Blocks */
-.katex-display {
+/* KaTeX Math Blocks & SVG Protection (prevent Tailwind preflight max-width from squashing \sqrt / \vec SVGs) */
+.md-math-block {
+  display: block;
+  margin: 1.15em 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.4rem 0;
+  text-align: center;
+  padding: 0.25rem 0;
+}
+.katex-display {
+  margin: 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}
+.katex svg {
+  max-width: none !important;
+}
+.md-article td .katex-display,
+.md-article th .katex-display {
+  padding: 0.15rem 0;
 }
 
 /* Mermaid Diagrams */

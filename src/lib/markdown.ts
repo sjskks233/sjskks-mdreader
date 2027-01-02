@@ -12,6 +12,29 @@ export interface ParsedMarkdown {
   hasMermaid: boolean;
 }
 
+interface StashedMath {
+  expr: string;
+  display: boolean;
+}
+
+const CALLOUT_META: Record<string, { label: string; cls: string }> = {
+  NOTE: { label: '说明', cls: 'md-callout-note' },
+  TIP: { label: '提示', cls: 'md-callout-tip' },
+  IMPORTANT: { label: '重点', cls: 'md-callout-important' },
+  WARNING: { label: '注意', cls: 'md-callout-warning' },
+  CAUTION: { label: '警示', cls: 'md-callout-caution' },
+};
+
+const KATEX_MACROS: Record<string, string> = {
+  '\\dd': '\\mathrm{d}',
+  '\\ee': '\\mathrm{e}',
+  '\\ii': '\\mathrm{i}',
+  '\\R': '\\mathbb{R}',
+  '\\N': '\\mathbb{N}',
+  '\\Z': '\\mathbb{Z}',
+  '\\C': '\\mathbb{C}',
+};
+
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
@@ -32,47 +55,106 @@ function slugify(text: string, seen: Map<string, number>): string {
   return count === 0 ? base : `${base}-${count}`;
 }
 
-// Protect fenced code blocks & inline code spans while rendering KaTeX math expressions
-function renderMathTokens(src: string): string {
-  const placeholders: string[] = [];
-  const stash = (raw: string) => {
-    const key = `@@CODE_STASH_${placeholders.length}@@`;
-    placeholders.push(raw);
-    return key;
+function readableMathPreview(expr: string): string {
+  return expr
+    .replace(/\\(?:vec|overrightarrow|hat|bar|tilde|mathbf|mathrm|text|textbf)\{([^}]*)\}/g, '$1')
+    .replace(/\\(?:left|right|big|Big|bigg|Bigg)\b/g, '')
+    .replace(/\\[a-zA-Z]+/g, ' ')
+    .replace(/[{}]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Stash all LaTeX math expressions BEFORE Markdown parsing using Markdown-inert
+ * alphanumeric tokens (no _, *, |, or newlines). This guarantees KaTeX's multi-line
+ * <svg><path d="..."/></svg> (used by \vec, \sqrt, \left(\right), etc.) and math
+ * symbols like | or _ are NEVER mangled by GFM table or emphasis parsers.
+ */
+function protectMathBeforeMarkdown(src: string): {
+  prepared: string;
+  mathStash: StashedMath[];
+} {
+  const codeStash: string[] = [];
+  const mathStash: StashedMath[] = [];
+
+  const stashCode = (raw: string) => {
+    const token = `XMDCODE${codeStash.length}X`;
+    codeStash.push(raw);
+    return token;
   };
 
-  // Stash fenced code blocks and inline code spans
-  let text = src.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, stash);
-  text = text.replace(/`[^`\n]+`/g, stash);
+  const stashMath = (expr: string, display: boolean) => {
+    const token = `XMDMATH${mathStash.length}X`;
+    mathStash.push({ expr: expr.trim(), display });
+    return token;
+  };
 
-  // Display math $$...$$
+  // 1. Protect fenced code blocks and inline code spans (supporting multi-backtick spans)
+  let text = src.replace(/(^|\n)[ \t]*(?:```[\s\S]*?```|~~~[\s\S]*?~~~)/g, stashCode);
+  text = text.replace(/(`+)([^\n`]|(?<!`)\1(?!`))+?\1/g, stashCode);
+
+  // 2. Display math: $$ ... $$
   text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr: string) => {
-    try {
-      const rendered = katex.renderToString(expr.trim(), {
-        displayMode: true,
-        throwOnError: false,
-      });
-      return `\n<div class="my-4">${rendered}</div>\n`;
-    } catch {
-      return _m;
-    }
+    if (!expr.trim()) return _m;
+    return stashMath(expr, true);
   });
 
-  // Inline math $...$ (avoid matching currency like $100 or empty $$)
-  text = text.replace(/(?<!\\)\$(?!\s)([^\n$]+?)(?<!\s)\$/g, (_m, expr: string) => {
-    if (/^\d[\d,.]*$/.test(expr.trim())) return _m;
-    try {
-      return katex.renderToString(expr.trim(), {
-        displayMode: false,
-        throwOnError: false,
-      });
-    } catch {
-      return _m;
-    }
+  // 3. Display math: \[ ... \]
+  text = text.replace(/(?<!\\)\\\[([\s\S]+?)\\\]/g, (_m, expr: string) => {
+    if (!expr.trim()) return _m;
+    return stashMath(expr, true);
   });
 
-  // Restore stashed code segments
-  return text.replace(/@@CODE_STASH_(\d+)@@/g, (_m, idx: string) => placeholders[Number(idx)] ?? '');
+  // 4. Standalone LaTeX math environments without $$ wrapper
+  text = text.replace(
+    /\\begin\{(equation\*?|align\*?|aligned|gather\*?|cases|split|multline\*?)\}[\s\S]*?\\end\{\1\}/g,
+    (match) => stashMath(match, true)
+  );
+
+  // 5. Inline math: \( ... \)
+  text = text.replace(/(?<!\\)\\\(([^\n]+?)\\\)/g, (_m, expr: string) => {
+    if (!expr.trim()) return _m;
+    return stashMath(expr, false);
+  });
+
+  // 6. Inline math: $ ... $ (handles \vec, \sqrt, \left|, escaped \$, single-char $E$, skips $100)
+  text = text.replace(
+    /(?<!\\)\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$/g,
+    (match, expr: string) => {
+      const trimmed = expr.trim();
+      if (!trimmed || /^\d[\d,.]*$/.test(trimmed)) return match;
+      return stashMath(trimmed, false);
+    }
+  );
+
+  // 7. Obsidian / Typora ==highlight== syntax (safe because code & math are already stashed)
+  text = text.replace(/(?<!\\)==(?!\s)([^\n=]+?)(?<!\s)==/g, '<mark>$1</mark>');
+
+  // 8. Restore code blocks & inline code so `marked` highlights them normally
+  const prepared = text.replace(/XMDCODE(\d+)X/g, (_m, idx: string) => codeStash[Number(idx)] ?? '');
+
+  return { prepared, mathStash };
+}
+
+function renderStashedMath(item: StashedMath): string {
+  try {
+    const rendered = katex
+      .renderToString(item.expr, {
+        displayMode: item.display,
+        throwOnError: false,
+        strict: false,
+        trust: false,
+        output: 'htmlAndMathml',
+        macros: { ...KATEX_MACROS },
+      })
+      // Keep rendered math single-line so nothing downstream can misinterpret embedded SVG newlines
+      .replace(/\r?\n/g, ' ');
+
+    return item.display ? `<span class="md-math-block">${rendered}</span>` : rendered;
+  } catch {
+    return `<code>${escapeHtml(item.expr)}</code>`;
+  }
 }
 
 export function computeDocStats(markdown: string): { wordCount: number; readMinutes: number } {
@@ -92,18 +174,39 @@ export function parseMarkdown(markdown: string): ParsedMarkdown {
   let hasMermaid = false;
   let checkboxIdx = 0;
 
+  const { prepared, mathStash } = protectMathBeforeMarkdown(markdown);
   const marked = new Marked({ gfm: true, breaks: false });
 
   marked.use({
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
-        const plainText = inner.replace(/<[^>]+>/g, '').trim();
+        const plainText = inner
+          .replace(/XMDMATH(\d+)X/g, (_m, idx: string) => {
+            const item = mathStash[Number(idx)];
+            return item ? readableMathPreview(item.expr) : '';
+          })
+          .replace(/<[^>]+>/g, '')
+          .trim();
         const id = slugify(plainText, slugSeen);
         if (depth >= 1 && depth <= 3) {
           headings.push({ id, text: plainText, level: depth });
         }
         return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
+      },
+      blockquote({ tokens }) {
+        const body = this.parser.parse(tokens);
+        const match = body.match(/^\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+([^\n<]+))?(?:<br\s*\/?>|\n)?([\s\S]*?)<\/p>([\s\S]*)$/i);
+        if (match) {
+          const kind = match[1].toUpperCase();
+          const meta = CALLOUT_META[kind] || CALLOUT_META.NOTE;
+          const title = (match[2] || '').trim() || meta.label;
+          const firstPara = (match[3] || '').trim();
+          const rest = (match[4] || '').trim();
+          const contentHtml = `${firstPara ? `<p>${firstPara}</p>` : ''}${rest}`;
+          return `<div class="md-callout ${meta.cls}"><div class="md-callout-title">${escapeHtml(title)}</div><div class="md-callout-body">${contentHtml}</div></div>\n`;
+        }
+        return `<blockquote>${body}</blockquote>\n`;
       },
       code({ text, lang }) {
         const language = (lang || '').trim().toLowerCase();
@@ -140,11 +243,19 @@ export function parseMarkdown(markdown: string): ParsedMarkdown {
     },
   });
 
-  const withMath = renderMathTokens(markdown);
-  const rawHtml = marked.parse(withMath) as string;
-  const html = DOMPurify.sanitize(rawHtml, {
-    ADD_TAGS: ['semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 'mfrac', 'msqrt', 'mspace', 'annotation', 'mstyle', 'mtable', 'mtr', 'mtd', 'mover', 'munder'],
-    ADD_ATTR: ['data-copy-code', 'data-mermaid', 'data-task-index', 'target', 'rel', 'aria-hidden', 'encoding'],
+  const rawHtml = marked.parse(prepared) as string;
+
+  // Sanitize user Markdown HTML FIRST, before restoring vetted KaTeX (trust: false) output,
+  // so DOMPurify never strips KaTeX SVG path attributes or MathML elements while all
+  // user-supplied Markdown/HTML remains strictly sanitized against XSS.
+  const safeHtml = DOMPurify.sanitize(rawHtml, {
+    ADD_TAGS: ['details', 'summary', 'mark', 'kbd', 'sub', 'sup', 'abbr'],
+    ADD_ATTR: ['data-copy-code', 'data-mermaid', 'data-task-index', 'target', 'rel', 'aria-hidden', 'open', 'title'],
+  });
+
+  const html = safeHtml.replace(/XMDMATH(\d+)X/g, (_m, idx: string) => {
+    const item = mathStash[Number(idx)];
+    return item ? renderStashedMath(item) : '';
   });
 
   const stats = computeDocStats(markdown);

@@ -42,14 +42,31 @@ export function greet(reader: string): string {
 }
 \`\`\`
 
-### 2. 数学公式（KaTeX）
+### 2. 完整 LaTeX 数学公式（含表格内矢量 / 根号 / 伸缩括号）
 
-行内公式如欧拉恒等式 $e^{i\\pi} + 1 = 0$，以及独立展示的麦克斯韦-高斯积分形式：
+行内公式如欧拉恒等式 $e^{i\\pi} + 1 = 0$，完整支持 \`$...$\`、\`$$...$$\`、\`\\(...\\)\`、\`\\[...\\]\` 以及独立 \`\\begin{align}\` 数学环境：
 
 $$
-\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\qquad
-\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}
+\\oint \\vec{E} \\cdot \\mathrm{d}\\vec{S} = \\frac{1}{\\varepsilon_0}\\sum q_i, \\qquad
+E = \\sqrt{\\frac{\\mu_0}{\\varepsilon_0}} H
 $$
+
+| 物理定律 / 现象 | 标准矢量与根号公式 | 说明 |
+| :--- | :--- | :--- |
+| 平面电磁波振幅比 | $E = \\sqrt{\\frac{\\mu_0}{\\varepsilon_0}} H$ | 含分数根号与下标 |
+| 坡印廷矢量 | $\\vec{S} = \\vec{E} \\times \\vec{H}$ | 含 \`\\vec\` 箭头 |
+| 牛顿环暗环半径 | $r_k = \\sqrt{k R \\lambda}$ | 含根号 SVG |
+| 伸缩括号与绝对值 | $\\left(\\frac{\\mu_0}{\\varepsilon_0}\\right)^{1/2},\\; |\\vec{E}|$ | 含 \`\\left( \\right)\` 与绝对值竖线 |
+
+> [!TIP] 学术笔记增强
+> 已内置支持 **GitHub Callout 提示框**（\`NOTE / TIP / IMPORTANT / WARNING / CAUTION\`）、==荧光高亮==、上下标（H<sub>2</sub>O / 10<sup>-6</sup>）、可折叠解析块（\`<details>\`）以及图片点击放大预览。
+
+<details>
+<summary>点击展开折叠解析示例</summary>
+
+在整理习题与推导过程时，可以用 \`<details>\` 把答案收起来，复习时先思考再点击展开核对。
+
+</details>
 
 ### 3. 流程图（Mermaid 按需渲染）
 
