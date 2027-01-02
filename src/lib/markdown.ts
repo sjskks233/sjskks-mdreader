@@ -108,7 +108,7 @@ function protectMathBeforeMarkdown(src: string): {
 
   // 4. Standalone LaTeX math environments without $$ wrapper
   text = text.replace(
-    /\\begin\{(equation\*?|align\*?|aligned|gather\*?|cases|split|multline\*?)\}[\s\S]*?\\end\{\1\}/g,
+    /\\begin\{(equation\*?|align\*?|aligned|gather\*?|cases|split|multline\*?|subequations|p?b?B?v?V?matrix|smallmatrix)\}[\s\S]*?\\end\{\1\}/g,
     (match) => stashMath(match, true)
   );
 
@@ -118,12 +118,12 @@ function protectMathBeforeMarkdown(src: string): {
     return stashMath(expr, false);
   });
 
-  // 6. Inline math: $ ... $ (handles \vec, \sqrt, \left|, escaped \$, single-char $E$, skips $100)
+  // 6. Inline math: $ ... $ (supports pure numbers like $1.22$, \vec, \sqrt, \left|, escaped \$, single-char $E$)
   text = text.replace(
-    /(?<!\\)\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$/g,
+    /(?<!\\)\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/g,
     (match, expr: string) => {
       const trimmed = expr.trim();
-      if (!trimmed || /^\d[\d,.]*$/.test(trimmed)) return match;
+      if (!trimmed) return match;
       return stashMath(trimmed, false);
     }
   );
